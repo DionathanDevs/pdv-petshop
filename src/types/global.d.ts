@@ -1,5 +1,4 @@
-// Tipos globais para a API exposta pelo preload.ts via contextBridge
-// Permite que o TypeScript conheça window.api no processo renderer (React)
+// Tipos globais para window.api — sincronizados com electron/preload.ts
 
 export interface ProductData {
     id: number;
@@ -7,7 +6,6 @@ export interface ProductData {
     name: string;
     unit: 'UNIT' | 'KG';
     price: string;
-    stock: string;
     createdAt: string;
     updatedAt: string;
 }
@@ -34,6 +32,8 @@ export interface SaleInput {
     total: string;
     discount: string;
     paymentMethod: 'CASH' | 'PIX' | 'CARD' | 'MIXED';
+    amountPaid: string;
+    change: string;
     items: SaleItemInput[];
 }
 
@@ -43,6 +43,8 @@ export interface SaleData {
     total: string;
     discount: string;
     paymentMethod: string;
+    amountPaid: string;
+    change: string;
     createdAt: string;
     items: SaleItemInput[];
 }
@@ -56,15 +58,23 @@ export interface CashFlowData {
     createdAt: string;
 }
 
+export interface SessionDetailData extends CashSessionData {
+    sales: SaleData[];
+    cashFlows: CashFlowData[];
+}
+
+// Resultado do report:monthlySummary — mapa dia -> arrays de strings
+export type MonthlySummaryData = Record<string, { in: string[]; out: string[] }>;
+
 declare global {
     interface Window {
         api: {
             product: {
                 search: (query: string) => Promise<ProductData[]>;
                 getByBarcode: (barcode: string) => Promise<ProductData | null>;
-                create: (data: Omit<ProductData, 'id' | 'createdAt' | 'updatedAt'>) => Promise<ProductData>;
-                update: (id: number, data: Partial<Pick<ProductData, 'name' | 'price' | 'stock'>>) => Promise<ProductData>;
-                eanLookup: (barcode: string) => Promise<{ name: string } | null>;
+                create: (data: { barcode: string | null; name: string; unit: 'UNIT' | 'KG'; price: string }) => Promise<ProductData>;
+                update: (id: number, data: { name?: string; price?: string }) => Promise<ProductData>;
+                eanLookup: (barcode: string) => Promise<{ name: string; suggestedPrice?: string } | null>;
             };
             session: {
                 current: () => Promise<CashSessionData | null>;
@@ -78,6 +88,11 @@ declare global {
             cashflow: {
                 add: (data: Omit<CashFlowData, 'id' | 'createdAt'>) => Promise<CashFlowData>;
                 list: (sessionId: number) => Promise<CashFlowData[]>;
+            };
+            report: {
+                dailySessions: (dateStr: string) => Promise<SessionDetailData[]>;
+                monthlySummary: (yearMonth: string) => Promise<MonthlySummaryData>;
+                sessionDetail: (sessionId: number) => Promise<SessionDetailData | null>;
             };
         };
     }

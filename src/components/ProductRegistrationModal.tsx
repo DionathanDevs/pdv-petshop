@@ -11,25 +11,20 @@ export default function ProductRegistrationModal({ barcode, onCreated, onCancel 
     const [name, setName] = useState('');
     const [unit, setUnit] = useState<'UNIT' | 'KG'>('UNIT');
     const [price, setPrice] = useState('');
-    const [stock, setStock] = useState('0');
     const [loading, setLoading] = useState(false);
     const [lookupStatus, setLookupStatus] = useState<'loading' | 'found' | 'offline' | 'notfound'>('loading');
 
-    // UC01 / RF02 / TC01: Tenta lookup automático ao abrir, mesmo antes de qualquer interação
+    // UC01 / RF02 / TC01: Lookup automático ao abrir
     useEffect(() => {
-        if (!barcode) {
-            setLookupStatus('notfound');
-            return;
-        }
+        if (!barcode) { setLookupStatus('notfound'); return; }
         setLookupStatus('loading');
         window.api.product.eanLookup(barcode).then((res) => {
             if (res) {
                 setName(res.name);
+                if (res.suggestedPrice) setPrice(res.suggestedPrice);
                 setLookupStatus('found');
-            } else {
-                // TC01: Campo de nome habilitado imediatamente em caso de falha
-                setLookupStatus(navigator.onLine ? 'notfound' : 'offline');
             }
+            else setLookupStatus(navigator.onLine ? 'notfound' : 'offline');
         });
     }, [barcode]);
 
@@ -41,7 +36,6 @@ export default function ProductRegistrationModal({ barcode, onCreated, onCancel 
             name: name.trim(),
             unit,
             price,
-            stock,
         });
         setLoading(false);
         onCreated(product);
@@ -56,7 +50,7 @@ export default function ProductRegistrationModal({ barcode, onCreated, onCancel 
 
     return (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center fade-in">
-            <div className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl shadow-2xl p-6 w-[440px]">
+            <div className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl shadow-2xl p-6 w-[420px]">
                 <div className="flex items-center justify-between mb-4">
                     <div>
                         <h2 className="text-lg font-bold text-[var(--color-text-primary)]">Novo Produto</h2>
@@ -68,63 +62,48 @@ export default function ProductRegistrationModal({ barcode, onCreated, onCancel 
                 <div className="mb-4">{statusBadge()}</div>
 
                 <div className="space-y-3">
-                    {/* Nome */}
                     <label className="block">
-                        <span className="text-xs text-[var(--color-text-muted)] uppercase tracking-wide block mb-1">Nome do produto *</span>
+                        <span className="text-xs text-[var(--color-text-muted)] uppercase tracking-wide block mb-1">Nome *</span>
                         <input
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             disabled={lookupStatus === 'loading'}
                             autoFocus={lookupStatus !== 'loading'}
-                            placeholder="Ex: Ração Golden Adulto 15kg"
+                            placeholder="Ex: Ração Golden 15kg"
                             className="w-full bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none disabled:opacity-40"
                         />
                     </label>
 
-                    {/* Tipo de unidade */}
                     <div>
                         <span className="text-xs text-[var(--color-text-muted)] uppercase tracking-wide block mb-1">Tipo *</span>
                         <div className="flex gap-2">
-                            <button
-                                onClick={() => setUnit('UNIT')}
-                                className={`flex-1 py-1.5 rounded-lg text-sm font-medium transition-colors ${unit === 'UNIT' ? 'bg-[var(--color-accent)] text-white' : 'bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'}`}
-                            >
-                                Unitário (EAN)
-                            </button>
-                            <button
-                                onClick={() => setUnit('KG')}
-                                className={`flex-1 py-1.5 rounded-lg text-sm font-medium transition-colors ${unit === 'KG' ? 'bg-[var(--color-accent)] text-white' : 'bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'}`}
-                            >
-                                A Granel (kg)
-                            </button>
+                            {(['UNIT', 'KG'] as const).map((u) => (
+                                <button
+                                    key={u}
+                                    onClick={() => setUnit(u)}
+                                    className={`flex-1 py-1.5 rounded-lg text-sm font-medium transition-colors ${unit === u
+                                        ? 'bg-[var(--color-accent)] text-white'
+                                        : 'bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'
+                                        }`}
+                                >
+                                    {u === 'UNIT' ? 'Unitário (EAN)' : 'A Granel (kg)'}
+                                </button>
+                            ))}
                         </div>
                     </div>
 
-                    {/* Preço */}
-                    <div className="flex gap-3">
-                        <label className="flex-1">
-                            <span className="text-xs text-[var(--color-text-muted)] uppercase tracking-wide block mb-1">
-                                Preço {unit === 'KG' ? '(R$/kg)' : '(R$/un)'} *
-                            </span>
-                            <input
-                                type="number" step="0.01" min="0" value={price}
-                                onChange={(e) => setPrice(e.target.value)}
-                                placeholder="0.00"
-                                className="money w-full bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
-                            />
-                        </label>
-                        <label className="w-28">
-                            <span className="text-xs text-[var(--color-text-muted)] uppercase tracking-wide block mb-1">
-                                Estoque
-                            </span>
-                            <input
-                                type="number" step={unit === 'KG' ? '0.001' : '1'} min="0" value={stock}
-                                onChange={(e) => setStock(e.target.value)}
-                                className="money w-full bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
-                            />
-                        </label>
-                    </div>
+                    <label className="block">
+                        <span className="text-xs text-[var(--color-text-muted)] uppercase tracking-wide block mb-1">
+                            Preço {unit === 'KG' ? '(R$/kg)' : '(R$/un)'} *
+                        </span>
+                        <input
+                            type="number" step="0.01" min="0" value={price}
+                            onChange={(e) => setPrice(e.target.value)}
+                            placeholder="0,00"
+                            className="money w-full bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
+                        />
+                    </label>
                 </div>
 
                 <div className="flex gap-3 mt-5">
@@ -139,7 +118,7 @@ export default function ProductRegistrationModal({ barcode, onCreated, onCancel 
                         disabled={loading || !name.trim() || !price || lookupStatus === 'loading'}
                         className="flex-1 py-2.5 rounded-xl bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-bold text-sm transition-colors disabled:opacity-40"
                     >
-                        {loading ? 'Salvando...' : 'Cadastrar e Adicionar'}
+                        {loading ? 'Salvando...' : 'Cadastrar'}
                     </button>
                 </div>
             </div>
