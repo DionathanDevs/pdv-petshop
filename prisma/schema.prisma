@@ -1,0 +1,82 @@
+// PDV Pet Shop — Prisma Schema
+// REGRA RNF03: Todos os campos monetários são String para uso com decimal.js
+// Nunca usar Float para valores financeiros
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./caixa.db"
+}
+
+// ─── Enums (simulados via String no SQLite) ────────────────────────────────
+
+// Product.unit: "UNIT" = item unitário (EAN), "KG" = a granel (peso)
+// CashSession.status: "OPEN" | "CLOSED"
+// Sale.paymentMethod: "CASH" | "PIX" | "CARD" | "MIXED"
+// CashFlow.type: "IN" (entrada/venda) | "OUT" (sangria/saída)
+
+// ─── Modelos ──────────────────────────────────────────────────────────────
+
+model Product {
+  id        Int      @id @default(autoincrement())
+  barcode   String?  @unique // EAN-13 ou EAN-8. Null para produtos sem código de barras
+  name      String
+  unit      String   @default("UNIT") // "UNIT" | "KG"
+  price     String   // Preço unitário ou preço por kg — armazenado como String (RNF03)
+  stock     String   @default("0") // Estoque em unidades ou kg — String decimal
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  saleItems SaleItem[]
+}
+
+model CashSession {
+  id             Int       @id @default(autoincrement())
+  openingBalance String    @default("0") // Troco inicial — String (RNF03)
+  openedAt       DateTime  @default(now())
+  closedAt       DateTime?
+  status         String    @default("OPEN") // "OPEN" | "CLOSED"
+
+  sales     Sale[]
+  cashFlows CashFlow[]
+}
+
+model Sale {
+  id            Int         @id @default(autoincrement())
+  sessionId     Int
+  total         String      // Total da venda — String (RNF03)
+  discount      String      @default("0") // Desconto global aplicado — String (RNF03)
+  paymentMethod String      // "CASH" | "PIX" | "CARD" | "MIXED"
+  createdAt     DateTime    @default(now())
+
+  session   CashSession @relation(fields: [sessionId], references: [id])
+  items     SaleItem[]
+}
+
+model SaleItem {
+  id        Int    @id @default(autoincrement())
+  saleId    Int
+  productId Int
+  name      String // Nome snapshot — preserva histórico se produto for editado
+  quantity  String // 3 casas decimais (ex: "2.500" para kg)
+  unitPrice String // Preço unitário no momento da venda — String (RNF03)
+  discount  String @default("0") // Desconto por item em R$ — String (RNF03)
+  subtotal  String // Calculado pelo MoneyLib — String (RNF03)
+
+  sale    Sale    @relation(fields: [saleId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model CashFlow {
+  id          Int         @id @default(autoincrement())
+  sessionId   Int
+  type        String      // "IN" (entrada manual) | "OUT" (sangria)
+  amount      String      // Valor — String (RNF03)
+  description String
+  createdAt   DateTime    @default(now())
+
+  session CashSession @relation(fields: [sessionId], references: [id])
+}

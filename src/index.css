@@ -1,0 +1,97 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Paleta PDV — tons escuros com acentos verdes para ações positivas */
+  --color-bg-primary: #0f1117;
+  --color-bg-secondary: #161b27;
+  --color-bg-card: #1e2535;
+  --color-bg-hover: #252d3d;
+  --color-border: #2a3347;
+  --color-accent: #22c55e;
+  /* Verde para confirmações e totais */
+  --color-accent-hover: #16a34a;
+  --color-danger: #ef4444;
+  /* Vermelho para saídas e cancelamentos */
+  --color-warning: #f59e0b;
+  /* Âmbar para alertas */
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #475569;
+  --font-main: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  /* Para valores monetários */
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  /* PDV não rola — tudo cabe na tela */
+}
+
+body {
+  font-family: var(--font-main);
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  /* Evita seleção acidental de texto no PDV */
+}
+
+/* Exceção: campos de input permitem seleção */
+input,
+textarea {
+  user-select: text;
+}
+
+/* Valores monetários usam fonte mono para alinhamento */
+.money {
+  font-family: var(--font-mono);
+  font-feature-settings: 'tnum';
+}
+
+/* Scrollbar customizada para listas do PDV */
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* Animações suaves para feedbacks de UI */
+.fade-in {
+  animation: fadeIn 0.15s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
