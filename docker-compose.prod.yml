@@ -1,0 +1,38 @@
+# docker-compose.prod.yml — Ambiente de PRODUÇÃO
+#
+# Uso: docker-compose -f docker-compose.prod.yml up -d
+#
+# ANTES DE SUBIR EM PRODUÇÃO:
+#   1. Crie um arquivo .env.prod com as credenciais reais (NÃO commitar no git)
+#   2. Configure POSTGRES_PASSWORD com uma senha forte
+#   3. A porta 5432 NÃO é exposta externamente (acesso apenas interno)
+#   4. Após subir, rode as migrations:
+#      docker exec pdv_petshop_db_prod npx prisma migrate deploy
+
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pdv_petshop_db_prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pdv}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}   # OBRIGATÓRIO — definir no .env.prod
+      POSTGRES_DB: ${POSTGRES_DB:-petshop_db}
+    # Porta NÃO exposta publicamente em produção (segurança)
+    # O Electron se conecta via DATABASE_URL apontando para o servidor
+    expose:
+      - "5432"
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pdv} -d ${POSTGRES_DB:-petshop_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  pgdata_prod:
+    driver: local

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { CartItem } from '../App';
+import type { CartItem } from '../pages/POSPage';
 import type { CashSessionData } from '../types/global';
 import { format, subtract } from '../lib/moneyLib';
 import Decimal from 'decimal.js';
@@ -23,6 +23,31 @@ export default function CheckoutModal({ items, total, session, onConfirmed, onCa
     const [loading, setLoading] = useState(false);
     const [done, setDone] = useState(false);
     const [changeValue, setChangeValue] = useState('0.00');
+    
+    // Keyboard shortcuts for Checkout
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (done || loading) return;
+            
+            switch (e.key) {
+                case 'F1': e.preventDefault(); setMethod('CASH'); break;
+                case 'F2': e.preventDefault(); setMethod('PIX'); break;
+                case 'F3': e.preventDefault(); setMethod('CARD'); break;
+                case 'F4': e.preventDefault(); setMethod('MIXED'); break;
+                case 'Escape': 
+                    e.preventDefault();
+                    onCancel(); 
+                    break;
+                case 'Enter':
+                    e.preventDefault();
+                    handleConfirm();
+                    break;
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [done, loading, onCancel, amountPaid, mixed, method, total]);
 
     // ── Troco em tempo real ──────────────────────────────────────────────────
     useEffect(() => {
@@ -137,10 +162,10 @@ export default function CheckoutModal({ items, total, session, onConfirmed, onCa
 
                 {/* Métodos */}
                 <div className="flex gap-2 mb-5">
-                    {methodBtn('CASH', 'Dinheiro', '💵')}
-                    {methodBtn('PIX', 'Pix', '📱')}
-                    {methodBtn('CARD', 'Cartão', '💳')}
-                    {methodBtn('MIXED', 'Misto', '🔀')}
+                    {methodBtn('CASH', 'Dinheiro [F1]', '💵')}
+                    {methodBtn('PIX', 'Pix [F2]', '📱')}
+                    {methodBtn('CARD', 'Cartão [F3]', '💳')}
+                    {methodBtn('MIXED', 'Misto [F4]', '🔀')}
                 </div>
 
                 {/* ── CASH ── */}
@@ -148,7 +173,7 @@ export default function CheckoutModal({ items, total, session, onConfirmed, onCa
                     <div className="space-y-3 mb-5">
                         <label className="block">
                             <span className="text-xs text-[var(--color-text-muted)] uppercase tracking-wide block mb-1">Valor Recebido (R$)</span>
-                            <input type="number" step="0.50" min={total} value={amountPaid}
+                            <input type="text" inputMode="decimal" value={amountPaid}
                                 onChange={(e) => setAmountPaid(e.target.value)} autoFocus placeholder="0,00"
                                 className="money w-full text-2xl text-center bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-xl px-4 py-3 text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
                             />
@@ -187,7 +212,7 @@ export default function CheckoutModal({ items, total, session, onConfirmed, onCa
                                 <span className="text-xs text-[var(--color-text-muted)] w-20">
                                     {m === 'CASH' ? '💵 Dinheiro' : m === 'PIX' ? '📱 Pix' : '💳 Cartão'}
                                 </span>
-                                <input type="number" step="0.01" min="0" value={mixed[m]}
+                                <input type="text" inputMode="decimal" value={mixed[m]}
                                     onChange={(e) => setMixed((prev) => ({ ...prev, [m]: e.target.value }))}
                                     placeholder="0,00"
                                     className="money flex-1 bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-lg px-3 py-1.5 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"

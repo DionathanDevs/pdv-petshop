@@ -20,32 +20,45 @@ Decimal.set({
 /** Representa qualquer valor monetário ou quantidade como string no sistema */
 export type MoneyValue = string | number | Decimal;
 
+/** Converte com segurança para Decimal, tratando valores vazios ou inválidos como 0 */
+export function toDecimal(val: MoneyValue): Decimal {
+    if (val === '' || val === null || val === undefined) return new Decimal(0);
+    try {
+        if (typeof val === 'string') {
+            val = val.replace(',', '.');
+        }
+        return new Decimal(val);
+    } catch {
+        return new Decimal(0);
+    }
+}
+
 // ─── Operações Base ───────────────────────────────────────────────────────
 
 /** Soma dois valores monetários */
 export function add(a: MoneyValue, b: MoneyValue): string {
-    return new Decimal(a).plus(new Decimal(b)).toFixed(2);
+    return toDecimal(a).plus(toDecimal(b)).toFixed(2);
 }
 
 /** Subtrai b de a */
 export function subtract(a: MoneyValue, b: MoneyValue): string {
-    return new Decimal(a).minus(new Decimal(b)).toFixed(2);
+    return toDecimal(a).minus(toDecimal(b)).toFixed(2);
 }
 
 /** Multiplica dois valores (ex: preço × quantidade) */
 export function multiply(a: MoneyValue, b: MoneyValue): string {
-    return new Decimal(a).times(new Decimal(b)).toFixed(2);
+    return toDecimal(a).times(toDecimal(b)).toFixed(2);
 }
 
 /** Divide a por b */
 export function divide(a: MoneyValue, b: MoneyValue): string {
-    return new Decimal(a).dividedBy(new Decimal(b)).toFixed(2);
+    return toDecimal(a).dividedBy(toDecimal(b)).toFixed(2);
 }
 
 /** Soma um array de valores monetários */
 export function sumAll(values: MoneyValue[]): string {
     return values
-        .reduce((acc, v) => acc.plus(new Decimal(v)), new Decimal(0))
+        .reduce<Decimal>((acc, v) => acc.plus(toDecimal(v)), new Decimal(0))
         .toFixed(2);
 }
 
@@ -60,8 +73,8 @@ export function sumAll(values: MoneyValue[]): string {
  * Exemplo TC02: applyDiscount(50.00, 10) → "45.00"
  */
 export function applyDiscount(price: MoneyValue, discountPct: MoneyValue): string {
-    const p = new Decimal(price);
-    const pct = new Decimal(discountPct).dividedBy(100);
+    const p = toDecimal(price);
+    const pct = toDecimal(discountPct).dividedBy(100);
     const discountAmount = p.times(pct);
     return p.minus(discountAmount).toFixed(2);
 }
@@ -73,7 +86,7 @@ export function applyDiscount(price: MoneyValue, discountPct: MoneyValue): strin
  * @returns Valor com desconto aplicado (mínimo R$0,00)
  */
 export function applyDiscountFixed(price: MoneyValue, discountValue: MoneyValue): string {
-    const result = new Decimal(price).minus(new Decimal(discountValue));
+    const result = toDecimal(price).minus(toDecimal(discountValue));
     return (result.lessThan(0) ? new Decimal(0) : result).toFixed(2);
 }
 
@@ -93,8 +106,8 @@ export function calcSubtotal(
     quantity: MoneyValue,
     discountPct: MoneyValue = 0,
 ): string {
-    const gross = new Decimal(unitPrice).times(new Decimal(quantity));
-    if (new Decimal(discountPct).isZero()) {
+    const gross = toDecimal(unitPrice).times(toDecimal(quantity));
+    if (toDecimal(discountPct).isZero()) {
         return gross.toFixed(2);
     }
     return applyDiscount(gross, discountPct);
@@ -108,7 +121,7 @@ export function calcSubtotalFixed(
     quantity: MoneyValue,
     discountFixed: MoneyValue = 0,
 ): string {
-    const gross = new Decimal(unitPrice).times(new Decimal(quantity));
+    const gross = toDecimal(unitPrice).times(toDecimal(quantity));
     return applyDiscountFixed(gross, discountFixed);
 }
 
@@ -119,7 +132,7 @@ export function calcSubtotalFixed(
  * Exemplo: format("1234.50") → "R$ 1.234,50"
  */
 export function format(value: MoneyValue): string {
-    const num = parseFloat(new Decimal(value).toFixed(2));
+    const num = parseFloat(toDecimal(value).toFixed(2));
     return num.toLocaleString('pt-BR', {
         style: 'currency',
         currency: 'BRL',
@@ -132,16 +145,16 @@ export function format(value: MoneyValue): string {
  * Exemplo: formatKg("2.5") → "2,500 kg"
  */
 export function formatKg(value: MoneyValue): string {
-    const num = parseFloat(new Decimal(value).toFixed(3));
+    const num = parseFloat(toDecimal(value).toFixed(3));
     return `${num.toLocaleString('pt-BR', { minimumFractionDigits: 3 })} kg`;
 }
 
 // ─── Comparações ──────────────────────────────────────────────────────────
 
 export function isGreaterThan(a: MoneyValue, b: MoneyValue): boolean {
-    return new Decimal(a).greaterThan(new Decimal(b));
+    return toDecimal(a).greaterThan(toDecimal(b));
 }
 
 export function isZero(value: MoneyValue): boolean {
-    return new Decimal(value).isZero();
+    return toDecimal(value).isZero();
 }

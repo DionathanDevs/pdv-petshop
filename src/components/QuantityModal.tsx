@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { CartItem } from '../App';
+import { useState, useRef, useEffect } from 'react';
+import type { CartItem } from '../pages/POSPage';
 import { calcSubtotal, format } from '../lib/moneyLib';
 
 interface Props {
@@ -12,48 +12,29 @@ export default function QuantityModal({ item, onConfirm, onCancel }: Props) {
     const [qty, setQty] = useState(
         item.unit === 'KG' ? (item.quantity === '0.000' ? '' : item.quantity) : (item.quantity === '1' ? '' : item.quantity)
     );
+    const inputRef = useRef<HTMLInputElement>(null);
 
-    const appendDigit = (d: string) => {
-        setQty((prev) => {
-            if (item.unit === 'UNIT') {
-                // Unitário: sem decimais
-                const next = prev + d;
-                return String(parseInt(next, 10) || d);
-            }
-            return prev + d;
-        });
+    useEffect(() => {
+        // Focus automatically
+        setTimeout(() => inputRef.current?.focus(), 50);
+    }, []);
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (isValid) {
+            onConfirm(qty);
+        }
     };
 
-    const appendDot = () => {
-        if (item.unit === 'UNIT') return; // unitário não tem vírgula
-        setQty((prev) => prev.includes('.') ? prev : (prev || '0') + '.');
-    };
-
-    const backspace = () => {
-        setQty((prev) => prev.length <= 1 ? '' : prev.slice(0, -1));
-    };
-
-    const subtotalPreview = qty ? calcSubtotal(item.unitPrice, qty, item.discountPct) : '0.00';
     const isValid = parseFloat(qty || '0') > 0;
-
-    const numBtn = (label: string, onClick: () => void, cls = '') => (
-        <button
-            key={label}
-            onClick={onClick}
-            className={`flex items-center justify-center rounded-xl text-xl font-semibold transition-all active:scale-95 select-none
-        bg-[var(--color-bg-hover)] hover:bg-[var(--color-border)] text-[var(--color-text-primary)] ${cls}`}
-        >
-            {label}
-        </button>
-    );
+    const subtotalPreview = qty ? calcSubtotal(item.unitPrice, qty, item.discountPct) : '0.00';
 
     return (
         <div className="fixed inset-0 bg-black/65 z-50 flex items-center justify-center fade-in" onClick={onCancel}>
             <div
-                className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl shadow-2xl p-6 w-[480px]"
+                className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl shadow-2xl p-6 w-[400px]"
                 onClick={(e) => e.stopPropagation()}
             >
-                {/* Produto */}
                 <div className="mb-4 text-center">
                     <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-widest mb-1">
                         {item.unit === 'KG' ? 'Peso em kg' : 'Quantidade'}
@@ -64,44 +45,44 @@ export default function QuantityModal({ item, onConfirm, onCancel }: Props) {
                     </p>
                 </div>
 
-                {/* Display */}
-                <div className="bg-[var(--color-bg-primary)] rounded-xl px-4 py-3 mb-4 border border-[var(--color-border)] text-center">
-                    <p className="money text-5xl font-bold text-[var(--color-text-primary)] min-h-[64px] flex items-center justify-center">
-                        {qty || <span className="text-[var(--color-text-muted)] text-2xl">{item.unit === 'KG' ? '0.000' : '0'}</span>}
-                        {qty && <span className="text-base text-[var(--color-text-muted)] ml-1">{item.unit === 'KG' ? 'kg' : 'un'}</span>}
-                    </p>
-                    {isValid && (
-                        <p className="money text-sm text-[var(--color-accent)] mt-1">= {format(subtotalPreview)}</p>
-                    )}
-                </div>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="relative">
+                        <input
+                            ref={inputRef}
+                            type="text"
+                            inputMode="decimal"
+                            value={qty}
+                            onChange={(e) => setQty(e.target.value)}
+                            className="money w-full bg-[var(--color-bg-primary)] border-2 border-[var(--color-accent)] rounded-xl px-4 py-3 text-3xl font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-4 focus:ring-[var(--color-accent)]/20 text-center"
+                            placeholder={item.unit === 'KG' ? '0,000' : '0'}
+                        />
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xl text-[var(--color-text-muted)] font-bold">
+                            {item.unit === 'KG' ? 'kg' : 'un'}
+                        </span>
+                    </div>
 
-                {/* Grid numérico */}
-                <div className="grid grid-cols-3 gap-2 mb-4" style={{ height: '240px' }}>
-                    {['7', '8', '9', '4', '5', '6', '1', '2', '3'].map((d) => numBtn(d, () => appendDigit(d)))}
-                    {numBtn('⌫', backspace, 'text-[var(--color-warning)]')}
-                    {numBtn('0', () => appendDigit('0'))}
-                    {item.unit === 'KG'
-                        ? numBtn(',', appendDot, 'text-[var(--color-text-secondary)]')
-                        : <div />
-                    }
-                </div>
+                    <div className="bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-xl px-4 py-3 flex justify-between items-center">
+                        <span className="text-[10px] text-[var(--color-text-muted)] uppercase">Subtotal</span>
+                        <span className="money text-xl font-bold text-[var(--color-accent)]">{format(subtotalPreview)}</span>
+                    </div>
 
-                {/* Ações */}
-                <div className="flex gap-2">
-                    <button
-                        onClick={onCancel}
-                        className="flex-1 py-2.5 rounded-xl border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-secondary)] text-sm transition-colors"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        onClick={() => isValid && onConfirm(qty)}
-                        disabled={!isValid}
-                        className="flex-2 flex-[2] py-2.5 rounded-xl bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                        ✓ Confirmar
-                    </button>
-                </div>
+                    <div className="flex gap-2 pt-2">
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            className="flex-1 py-2.5 rounded-xl border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-secondary)] text-sm transition-colors"
+                        >
+                            [ESC] Cancelar
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={!isValid}
+                            className="flex-[2] py-2.5 rounded-xl bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-bold text-sm transition-colors disabled:opacity-50"
+                        >
+                            [ENTER] Confirmar
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     );

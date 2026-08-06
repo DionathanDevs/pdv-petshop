@@ -33,12 +33,6 @@ export default function CloseRegisterModal({ session, onClosed, onCancel }: Prop
     const totalPix = totalByMethod('PIX');
     const totalCard = totalByMethod('CARD');
     const totalOut = sumAll(flows.filter((f) => f.type === 'OUT').map((f) => f.amount));
-
-    // Saldo esperado em dinheiro: abertura + vendas dinheiro - sangrias
-    const expectedCash = sumAll([session.openingBalance, totalCash]).replace(
-        /^([\d.]+)$/, (v) => String(parseFloat(v) - parseFloat(totalOut))
-    );
-
     const handleClose = async () => {
         setClosing(true);
         const closed = await window.api.session.close(session.id);

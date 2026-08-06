@@ -73,7 +73,7 @@ export default function CashFlowPanel({ sessionId }: Props) {
                         </button>
                     </div>
                     <input
-                        type="number" step="0.01" min="0" placeholder="Valor (R$)"
+                        type="text" inputMode="decimal" placeholder="Valor (R$)"
                         value={amount} onChange={(e) => setAmount(e.target.value)}
                         className="money w-full bg-[var(--color-bg-hover)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
                     />

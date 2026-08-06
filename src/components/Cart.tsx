@@ -1,4 +1,4 @@
-import type { CartItem } from '../App';
+import type { CartItem } from '../pages/POSPage';
 import { format } from '../lib/moneyLib';
 
 interface Props {

@@ -91,6 +91,7 @@ export default function ProductSearch({ onProductFound, onNewBarcode }: Props) {
             <div className="flex items-center gap-2 bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-lg px-3 py-2 focus-within:border-[var(--color-accent)] transition-colors">
                 <span className="text-[var(--color-text-muted)] text-lg">🔍</span>
                 <input
+                    id="product-search-input"
                     ref={inputRef}
                     type="text"
                     value={query}

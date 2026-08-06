@@ -1,73 +1,91 @@
-// PDV Pet Shop — Prisma Schema v2
-// RNF03: Todos os campos monetários são String para uso com decimal.js
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./caixa.db"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Product {
-  id        Int      @id @default(autoincrement())
-  barcode   String?  @unique
-  name      String
-  unit      String   @default("UNIT") // "UNIT" | "KG"
-  price     String   // Preço unitário ou por kg — String (RNF03)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id               Int               @id @default(autoincrement())
+  barcode          String?           @unique
+  name             String
+  unit             String            @default("UNIT")
+  price            String
+  stockQty         String            @default("0")
+  minStock         String            @default("0")
+  leadTimeDays     Int               @default(7)
+  minOrderQty      String            @default("1")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  saleItems        SaleItem[]
+  stockAdjustments StockAdjustment[]
+}
 
-  saleItems SaleItem[]
+model StockAdjustment {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  qtyBefore String
+  qtyAfter  String
+  delta     String
+  reason    String
+  operator  String   @default("Gestor")
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id])
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  role      String   // "OPERADOR" | "GESTOR"
+  createdAt DateTime @default(now())
 }
 
 model CashSession {
-  id             Int       @id @default(autoincrement())
-  openingBalance String    @default("0")
-  openedAt       DateTime  @default(now())
-  closedAt       DateTime?
-  status         String    @default("OPEN") // "OPEN" | "CLOSED"
-
-  sales     Sale[]
-  cashFlows CashFlow[]
+  id               Int        @id @default(autoincrement())
+  openingBalance   String     @default("0")
+  openedAt         DateTime   @default(now())
+  closedAt         DateTime?
+  status           String     @default("OPEN")
+  operatorUsername String     @default("gestor")
+  cashFlows        CashFlow[]
+  sales            Sale[]
 }
 
 model Sale {
   id            Int         @id @default(autoincrement())
   sessionId     Int
-  total         String      // Total do carrinho — String (RNF03)
+  total         String
   discount      String      @default("0")
-  paymentMethod String      // "CASH" | "PIX" | "CARD" | "MIXED"
-  amountPaid    String      @default("0") // Valor recebido do cliente
-  change        String      @default("0") // Troco devolvido
+  paymentMethod String
+  amountPaid    String      @default("0")
+  change        String      @default("0")
   createdAt     DateTime    @default(now())
-
-  session   CashSession @relation(fields: [sessionId], references: [id])
-  items     SaleItem[]
+  session       CashSession @relation(fields: [sessionId], references: [id])
+  items         SaleItem[]
 }
 
 model SaleItem {
-  id        Int    @id @default(autoincrement())
+  id        Int     @id @default(autoincrement())
   saleId    Int
   productId Int
-  name      String // Snapshot do nome
-  quantity  String // 3 casas para kg
-  unitPrice String // Preço no momento da venda
-  discount  String @default("0") // Desconto por item em %
-  subtotal  String // Calculado pelo MoneyLib
-
-  sale    Sale    @relation(fields: [saleId], references: [id])
-  product Product @relation(fields: [productId], references: [id])
+  name      String
+  quantity  String
+  unitPrice String
+  discount  String  @default("0")
+  subtotal  String
+  product   Product @relation(fields: [productId], references: [id])
+  sale      Sale    @relation(fields: [saleId], references: [id])
 }
 
 model CashFlow {
   id          Int         @id @default(autoincrement())
   sessionId   Int
-  type        String      // "IN" | "OUT"
+  type        String
   amount      String
   description String
   createdAt   DateTime    @default(now())
-
-  session CashSession @relation(fields: [sessionId], references: [id])
+  session     CashSession @relation(fields: [sessionId], references: [id])
 }

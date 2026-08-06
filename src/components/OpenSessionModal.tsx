@@ -12,7 +12,8 @@ export default function OpenSessionModal({ onOpened }: Props) {
 
     const handleOpen = async () => {
         setLoading(true);
-        const session = await window.api.session.open(opening);
+        const finalOpening = opening.trim() === '' ? '0' : opening;
+        const session = await window.api.session.open(finalOpening);
         setLoading(false);
         onOpened(session);
     };
@@ -31,13 +32,13 @@ export default function OpenSessionModal({ onOpened }: Props) {
                         Saldo Inicial (R$)
                     </span>
                     <input
-                        type="number"
-                        step="0.01"
-                        min="0"
+                        type="text"
+                        inputMode="decimal"
                         value={opening}
                         onChange={(e) => setOpening(e.target.value)}
+                        className="money w-full bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-xl px-4 py-3 text-2xl text-center text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
+                        placeholder="0,00"
                         autoFocus
-                        className="money w-full text-2xl text-center bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-xl px-4 py-3 text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
                     />
                     <p className="text-xs text-[var(--color-text-muted)] text-center mt-1">{format(opening)}</p>
                 </label>

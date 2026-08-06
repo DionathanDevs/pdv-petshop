@@ -11,6 +11,7 @@ export default function ProductRegistrationModal({ barcode, onCreated, onCancel 
     const [name, setName] = useState('');
     const [unit, setUnit] = useState<'UNIT' | 'KG'>('UNIT');
     const [price, setPrice] = useState('');
+    const [initialStock, setInitialStock] = useState('');
     const [loading, setLoading] = useState(false);
     const [lookupStatus, setLookupStatus] = useState<'loading' | 'found' | 'offline' | 'notfound'>('loading');
 
@@ -37,6 +38,14 @@ export default function ProductRegistrationModal({ barcode, onCreated, onCancel 
             unit,
             price,
         });
+        // Se informou estoque inicial, registrar um ajuste com trilha de auditoria
+        if (initialStock && parseFloat(initialStock.replace(',', '.')) > 0) {
+            await window.api.stock.adjust({
+                productId: product.id,
+                newQty: initialStock.replace(',', '.'),
+                reason: 'Estoque inicial no cadastro do produto',
+            });
+        }
         setLoading(false);
         onCreated(product);
     };
@@ -98,9 +107,22 @@ export default function ProductRegistrationModal({ barcode, onCreated, onCancel 
                             Preço {unit === 'KG' ? '(R$/kg)' : '(R$/un)'} *
                         </span>
                         <input
-                            type="number" step="0.01" min="0" value={price}
+                            type="text" inputMode="decimal" value={price}
                             onChange={(e) => setPrice(e.target.value)}
                             placeholder="0,00"
+                            className="money w-full bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
+                        />
+                    </label>
+
+                    <label className="block">
+                        <span className="text-xs text-[var(--color-text-muted)] uppercase tracking-wide block mb-1">
+                            Estoque Inicial {unit === 'KG' ? '(kg)' : '(un)'}
+                            <span className="ml-1 text-[10px] normal-case font-normal opacity-60">— opcional</span>
+                        </span>
+                        <input
+                            type="text" inputMode="decimal" value={initialStock}
+                            onChange={(e) => setInitialStock(e.target.value)}
+                            placeholder={unit === 'KG' ? '0,000' : '0'}
                             className="money w-full bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
                         />
                     </label>

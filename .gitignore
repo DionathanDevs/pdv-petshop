@@ -1,2 +1,27 @@
-node_modules
+# ─── Dependências ────────────────────────────────────────────────────────────
+node_modules/
+
+# ─── Build / Artefatos compilados ────────────────────────────────────────────
+dist/
+dist-electron/
+*.tsbuildinfo
+
+# ─── Variáveis de ambiente — NUNCA commitar ──────────────────────────────────
 .env
+.env.*
+!.env.example   # .env.example é seguro (sem valores reais) e deve ir ao git
+
+# ─── Banco de Dados ───────────────────────────────────────────────────────────
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
+
+# ─── Logs ────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+
+# ─── OS / Editor ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/settings.json

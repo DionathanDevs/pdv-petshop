@@ -31,7 +31,7 @@ export interface SaleInput {
     sessionId: number;
     total: string;
     discount: string;
-    paymentMethod: 'CASH' | 'PIX' | 'CARD' | 'MIXED';
+    paymentMethod: string;
     amountPaid: string;
     change: string;
     items: SaleItemInput[];
@@ -69,6 +69,13 @@ export type MonthlySummaryData = Record<string, { in: string[]; out: string[] }>
 declare global {
     interface Window {
         api: {
+            auth: {
+                login: (username: string, password: string) => Promise<{ token: string; user: { username: string; role: 'GESTOR' | 'OPERADOR' } } | { error: string }>;
+                validate: () => Promise<{ username: string; role: 'GESTOR' | 'OPERADOR' } | null>;
+                verifyGestor: (data: { username: string; password: string }) => Promise<boolean>;
+                setToken: (token: string) => void;
+                getToken: () => string;
+            };
             product: {
                 search: (query: string) => Promise<ProductData[]>;
                 getByBarcode: (barcode: string) => Promise<ProductData | null>;
@@ -93,6 +100,13 @@ declare global {
                 dailySessions: (dateStr: string) => Promise<SessionDetailData[]>;
                 monthlySummary: (yearMonth: string) => Promise<MonthlySummaryData>;
                 sessionDetail: (sessionId: number) => Promise<SessionDetailData | null>;
+            };
+            stock: {
+                list: () => Promise<any[]>;
+                adjust: (data: { productId: number; newQty: string; reason: string; operator?: string }) => Promise<any>;
+                history: (productId: number) => Promise<any[]>;
+                suggestions: () => Promise<any[]>;
+                updateSettings: (data: { productId: number; minStock: string; leadTimeDays: number; minOrderQty: string }) => Promise<any>;
             };
         };
     }
